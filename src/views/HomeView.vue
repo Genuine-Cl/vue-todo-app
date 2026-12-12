@@ -5,7 +5,28 @@ import { useTheme } from '../composables/useTheme'
 import TodoItem from '../components/TodoItem.vue'
 import TodoFilters from '../components/TodoFilters.vue'
 import TodoForm from '../components/TodoForm.vue'
-import type { Todo } from '../types'
+import type { Todo,  SubTask,  } from '../types'
+import {type Tag} from '../types'
+import { onMounted, onUnmounted } from 'vue'
+
+let timer: ReturnType<typeof setInterval> | null = null
+
+onMounted(async () => {
+  // 请求通知权限（只需要一次，用户点了“允许”后浏览器会记住）
+  if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+    await Notification.requestPermission()
+  }
+
+  // 启动时立刻检查一次，之后每分钟检查一次
+  store.checkOverdue()
+  timer = setInterval(() => store.checkOverdue(), 60_000)
+})
+
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
+const filterTag = ref<Tag | 'all'>('all')
+import type { Priority } from '../types'
 type Filter = 'all' | 'active' | 'done'
 const showHelp = ref(false)
 const store = useTodoStore()
@@ -29,13 +50,34 @@ const draggingId = ref<number | null>(null)
 
 const filteredTodos = computed(() => {
   let result = store.todos
+
   if (filter.value === 'active') result = result.filter((t) => !t.done)
   else if (filter.value === 'done') result = result.filter((t) => t.done)
 
+  if (filterTag.value !== 'all') {
+    result = result.filter((t) => t.tags.includes(filterTag.value as Tag))
+  }
+
   const keyword = search.value.trim().toLowerCase()
-  if (keyword) result = result.filter((t) => t.text.toLowerCase().includes(keyword))
+  if (keyword) {
+    result = result.filter((t) => t.text.toLowerCase().includes(keyword))
+  }
+
   return result
 })
+async function enableNotifications() {
+  if (typeof Notification === 'undefined') {
+    alert('当前浏览器不支持通知')
+    return
+  }
+  const perm = await Notification.requestPermission()
+  if (perm === 'granted') {
+    showToast('已开启到期提醒')
+    store.checkOverdue()
+  } else {
+    showToast('你拒绝了通知权限')
+  }
+}
 
 function onDragStart(id: number) {
   draggingId.value = id
@@ -55,9 +97,18 @@ function importTodos() {
     if (!file) return
     try {
       const text = await file.text()
-      const data = JSON.parse(text) as Todo[]
+      const data = JSON.parse(text) as (Todo & {
+        subtasks?: SubTask[]
+        tags?: Tag[]
+        priority?: Priority
+      })[]
       if (!Array.isArray(data)) throw new Error('格式不对')
-      store.todos = data
+      store.todos = data.map((t) => ({
+        ...t,
+        priority: t.priority ?? 'medium',
+        tags: t.tags ?? [],
+        subtasks: t.subtasks ?? [],
+      }))
       showToast(`已导入 ${data.length} 条待办`)
     } catch (e) {
       showToast('导入失败：文件格式不对')
@@ -112,6 +163,8 @@ function exportTodos() {
     <button @click="store.clearDone">清除已完成</button>
     <button @click="exportTodos">导出 JSON</button>
     <button @click="importTodos">导入 JSON</button>
+    <button @click="store.sortByPriority">按优先级排序</button>
+    <button @click="enableNotifications">开启到期提醒</button>
   </div>
 
   <input v-model="search" placeholder="搜索待办..." class="search" />
@@ -137,6 +190,10 @@ function exportTodos() {
       @dragstart="onDragStart"
       @drop="onDrop"
       @dragend="onDragEnd"
+      @toggle-tag="store.toggleTag"
+      @add-subtask="store.addSubtask"
+      @toggle-subtask="store.toggleSubtask"
+      @remove-subtask="store.removeSubtask"
     />
   </TransitionGroup>
 
@@ -206,6 +263,16 @@ ul {
 .list-leave-active {
   position: absolute;
   width: 100%;
+}
+.tag-filters {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.tag-filters button.active {
+  background: #42b883;
+  color: white;
 }
 .list-move {
   transition: transform 0.3s ease;

@@ -33,8 +33,13 @@ jobs:
       - name: 构建
         run: npm run build
 
+      - name: 运行单元测试
+        run: npm run test:unit:run
+
       - name: 安装 Playwright 浏览器
         run: npx playwright install --with-deps chromium
+
+
 
       - name: 运行 E2E 测试
         run: npx playwright test

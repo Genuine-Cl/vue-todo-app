@@ -1,38 +1,55 @@
 import type { Directive } from 'vue'
 
-// 全局只创建一个 IntersectionObserver，所有 v-lazy 元素共用
-const observer = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        const img = entry.target as HTMLImageElement
-        const src = img.dataset.src
-        if (src) {
-          img.src = src
-          delete img.dataset.src
-        }
-        observer.unobserve(img) // 加载完就不必再观察了
-      }
-    })
-  },
-  { rootMargin: '100px' }, // 提前 100px 开始加载，滚动更顺滑
-)
+// 懒初始化：只有真正用到时才创建，且环境不支持时返回 null
+let observer: IntersectionObserver | null = null
+
+function getObserver(): IntersectionObserver | null {
+  if (typeof IntersectionObserver === 'undefined') return null
+  if (!observer) {
+    observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const img = entry.target as HTMLImageElement
+            const src = img.dataset.src
+            if (src) {
+              img.src = src
+              delete img.dataset.src
+            }
+            observer!.unobserve(img)
+          }
+        })
+      },
+      { rootMargin: '100px' },
+    )
+  }
+  return observer
+}
 
 export const vLazy: Directive<HTMLImageElement, string> = {
   mounted(el, binding) {
-    // 先不设 src，把真实地址存到 data-src
+    const obs = getObserver()
+    // 环境不支持 IntersectionObserver：直接加载，不懒了
+    if (!obs) {
+      el.src = binding.value
+      return
+    }
     el.dataset.src = binding.value
-    observer.observe(el)
+    obs.observe(el)
   },
   updated(el, binding) {
-    // 指令值变了（换了图片地址），重新观察
+    const obs = getObserver()
+    if (!obs) {
+      el.src = binding.value
+      return
+    }
     if (binding.value !== binding.oldValue) {
       el.dataset.src = binding.value
       el.src = ''
-      observer.observe(el)
+      obs.observe(el)
     }
   },
   unmounted(el) {
-    observer.unobserve(el)
+    observer?.unobserve(el)
   },
 }
