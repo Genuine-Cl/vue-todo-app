@@ -1,0 +1,62 @@
+:root {
+  --bg: #ffffff;
+  --text: #213547;
+  --card-bg: #f9f9f9;
+  --border: #ddd;
+  --muted: #666;
+}
+
+[data-theme='dark'] {
+  --bg: #1a1a1a;
+  --text: #e0e0e0;
+  --card-bg: #2a2a2a;
+  --border: #444;
+  --muted: #aaa;
+}
+input, button {
+  background: var(--card-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.3s, color 0.3s;
+}
+.todo-list {
+  position: relative;
+  list-style: none;
+  padding: 0;
+}
+
+/* 进入和离开的过渡时长 */
+.list-enter-active,
+.list-leave-active {
+  transition: all 0.3s ease;
+}
+
+/* 进入的起点：从右侧滑入，透明 */
+.list-enter-from {
+  opacity: 0;
+  transform: translateX(30px);
+}
+
+/* 离开的终点：向右滑出，透明 */
+.list-leave-to {
+  opacity: 0;
+  transform: translateX(30px);
+}
+
+/* 离开时脱离文档流，让其他项平滑上移 */
+.list-leave-active {
+  position: absolute;
+  width: 100%;
+}
+
+/* 剩余项重新排序时的平滑移动 */
+.list-move {
+  transition: transform 0.3s ease;
+}
+li.dragging {
+  opacity: 0.4;
+}
