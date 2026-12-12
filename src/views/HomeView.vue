@@ -5,7 +5,7 @@ import { useTheme } from '../composables/useTheme'
 import TodoItem from '../components/TodoItem.vue'
 import TodoFilters from '../components/TodoFilters.vue'
 import TodoForm from '../components/TodoForm.vue'
-
+import type { Todo } from '../types'
 type Filter = 'all' | 'active' | 'done'
 const showHelp = ref(false)
 const store = useTodoStore()
