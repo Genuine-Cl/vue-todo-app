@@ -3,6 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "lint-staged": {
+    "*.{ts,vue}": [
+      "eslint --fix",
+      "oxlint --fix"
+    ]
+  },
   "scripts": {
     "dev": "vite",
     "build": "run-p type-check \"build-only {@}\" --",
@@ -14,7 +20,8 @@
     "lint": "run-s \"lint:*\"",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
-    "format": "prettier --write --experimental-cli src/"
+    "format": "prettier --write --experimental-cli src/",
+    "prepare": "husky"
   },
   "dependencies": {
     "pinia": "^4.1.0",
@@ -37,8 +44,10 @@
     "eslint-plugin-oxlint": "~1.97.0",
     "eslint-plugin-playwright": "^2.12.2",
     "eslint-plugin-vue": "~10.13.0",
+    "husky": "^9.1.7",
     "jiti": "^2.7.0",
     "jsdom": "^31.0.1",
+    "lint-staged": "^17.7.0",
     "npm-run-all2": "^9.1.0",
     "oxlint": "~1.97.0",
     "prettier": "3.10.2",
