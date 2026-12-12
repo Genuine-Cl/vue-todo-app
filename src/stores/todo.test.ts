@@ -18,7 +18,7 @@ describe('todo store', () => {
     const before = store.total
     store.addTodo('新待办', undefined, 'high', ['工作'])
     expect(store.total).toBe(before + 1)
-    const added = store.todos[store.todos.length - 1]
+    const added = store.todos[store.todos.length - 1]!
     expect(added.text).toBe('新待办')
     expect(added.priority).toBe('high')
     expect(added.tags).toEqual(['工作'])
@@ -36,7 +36,7 @@ describe('todo store', () => {
 
   it('removeTodo 删除待办', () => {
     const store = useTodoStore()
-    const id = store.todos[0].id
+    const id = store.todos[0]!.id
     const before = store.total
     store.removeTodo(id)
     expect(store.total).toBe(before - 1)
@@ -65,7 +65,7 @@ describe('todo store', () => {
     store.addSubtask(todo.id, '子任务A')
     expect(todo.subtasks).toHaveLength(1)
 
-    const sub = todo.subtasks[0]
+    const sub = todo.subtasks[0]!
     expect(sub.done).toBe(false)
     expect(todo.done).toBe(false)
 
@@ -77,7 +77,7 @@ describe('todo store', () => {
   it('removeSubtask 删除子任务', () => {
     const store = useTodoStore()
     const todo = store.todos.find((t) => t.subtasks.length > 0)!
-    const subId = todo.subtasks[0].id
+    const subId = todo.subtasks[0]!.id
     const before = todo.subtasks.length
     store.removeSubtask(todo.id, subId)
     expect(todo.subtasks.length).toBe(before - 1)
@@ -93,7 +93,7 @@ describe('todo store', () => {
       return 2
     })
     for (let i = 1; i < ranks.length; i++) {
-      expect(ranks[i]).toBeGreaterThanOrEqual(ranks[i - 1])
+      expect(ranks[i]!).toBeGreaterThanOrEqual(ranks[i - 1]!)
     }
   })
 
